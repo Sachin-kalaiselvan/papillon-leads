@@ -77,7 +77,7 @@ def min_budget_for(lead: dict, s: dict, outstation: bool) -> int:
 def evaluate(lead: dict, s: dict, in_handover_list: bool = False) -> Verdict:
     reasons: list[str] = []
 
-    # ── hard stops ──────────────────────────────────────────────
+    # hard stops
     if lead.get("property_type") == "commercial":
         return Verdict("disqualified", None, 0, ["− Commercial property"], [], "Not residential")
     if lead.get("ownership") in ("tenant", "broker"):
@@ -91,7 +91,7 @@ def evaluate(lead: dict, s: dict, in_handover_list: bool = False) -> Verdict:
         return Verdict("out_of_area", None, 0, [f"− Property outside service area ({lead.get('city') or lead.get('locality')})"], [],
                        "Property outside Papillon's service area")
 
-    # ── completeness ────────────────────────────────────────────
+    # completeness
     budget = lead.get("budget_max") or lead.get("budget_min")
     owner_known = lead.get("ownership") in OWNER_OK or lead.get("decision_maker") is True
     virtual = {
@@ -102,7 +102,7 @@ def evaluate(lead: dict, s: dict, in_handover_list: bool = False) -> Verdict:
     missing = [label for key, label in REQUIRED
                if (virtual[key] if key.startswith("_") else lead.get(key)) in (None, "", "unknown")]
 
-    # ── score (priority within a class) ─────────────────────────
+    # score (priority within a class)
     score = 0
     scope = lead.get("scope")
     score += {"full_home": 25, "turnkey": 25, "renovation": 18, "modular_kitchen": 14,
@@ -150,7 +150,7 @@ def evaluate(lead: dict, s: dict, in_handover_list: bool = False) -> Verdict:
     if missing:
         return Verdict("qualifying", None, score, reasons, missing)
 
-    # ── classification ──────────────────────────────────────────
+    # classification
     if budget and budget < min_b * 0.5:
         return Verdict("disqualified", None, score, reasons, [], "Budget far below Papillon's range")
     if lead.get("willing_consultation") is False:
@@ -164,4 +164,4 @@ def evaluate(lead: dict, s: dict, in_handover_list: bool = False) -> Verdict:
         return Verdict("qualified", "hot", score, reasons, [])
     if timeline in SOON_TIMELINE:
         return Verdict("qualified", "warm", score, reasons, [])
-    return Verdict("qualified", "cold", score, reasons, [])  # 3–6 months: genuine, kept warm by nurture
+    return Verdict("qualified", "cold", score, reasons, [])  # 3-6 months: genuine, kept warm by nurture

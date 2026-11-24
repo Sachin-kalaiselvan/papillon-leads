@@ -30,13 +30,13 @@ papillon-leads/
 
 | brief | handled in |
 |---|---|
-| 1–2 homeowners, new purchases / handovers first | ad audiences below + **rules → projects in handover** bumps those leads up |
+| 1-2 homeowners, new purchases / handovers first | ad audiences below + **rules → projects in handover** bumps those leads up |
 | 3 full home + turnkey first, then kitchen / wardrobes / partial | score weights in `scoring.py`, each scope has its own min budget |
 | 4 ₹15 L+ full home budget | `min_budget_full_home` = ₹15 L, "reasonably aligned" = within 85% (editable) |
 | 5 location, config, area, possession, budget, timeline | the whatsapp assistant asks, saved field by field |
 | 6 owner or authorised decision maker | asked politely in every chat, tenants + brokers get held back |
-| 7 contact + pre-qualify every prospect | whatsapp within ~1 min (10:00–19:30 IST), reminder every 24h, marked unreachable after 4 unanswered |
-| 8 hot / warm / cold | hot: starts within a month + possession in hand or ≤3 months + full budget. warm: starts within 3 months. cold: 3–6 months out, budget short or not ready to meet, kept and re-called after 30 days |
+| 7 contact + pre-qualify every prospect | whatsapp within ~1 min (10:00-19:30 IST), reminder every 24h, marked unreachable after 4 unanswered |
+| 8 hot / warm / cold | hot: starts within a month + possession in hand or ≤3 months + full budget. warm: starts within 3 months. cold: 3-6 months out, budget short or not ready to meet, kept and re-called after 30 days |
 | 9 forward only verified, relevant leads | only hot + warm get forwarded (editable). papillon's logins can't see anything else |
 | 10 exclusive to papillon | ads run under papillon's brand, leads in one db, forwarding only to papillon's numbers/emails, every forward logged with "exclusive_to" |
 | 11 daily + weekly reports | emailed automatically + on the **reports** page |
@@ -82,14 +82,14 @@ console.groq.com → API keys → make one → `.env` as `LLM_API_KEY`. free tie
 ### 4. whatsapp (meta cloud API)
 use a number branded papillon interiors. make three templates (utility category), put their names in `.env`:
 
-- `papillon_enquiry_intro` — *Hi {{1}}, this is Papillon Interiors about your home interiors enquiry. Could you reply here so we can understand your requirement? Reply STOP to opt out.*
-- `papillon_enquiry_reminder` — *Hi {{1}}, following up from Papillon Interiors on your interiors enquiry. Reply here whenever it suits you and we'll take it from there.*
-- `papillon_new_lead` (to the studio) — *New {{1}} lead {{2}}: {{3}}. {{4}} Open: {{5}}*
+- `papillon_enquiry_intro` - *Hi {{1}}, this is Papillon Interiors about your home interiors enquiry. Could you reply here so we can understand your requirement? Reply STOP to opt out.*
+- `papillon_enquiry_reminder` - *Hi {{1}}, following up from Papillon Interiors on your interiors enquiry. Reply here whenever it suits you and we'll take it from there.*
+- `papillon_new_lead` (to the studio) - *New {{1}} lead {{2}}: {{3}}. {{4}} Open: {{5}}*
 
 webhook: `https://leadsapi.papilloninteriors.in/webhooks/whatsapp`, verify token = `WA_VERIFY_TOKEN`, subscribe to `messages`.
 
 ### 5. lead sources
-- **meta lead ads** - form type *Higher intent*. Questions: full name, phone, email, plus custom questions *Project / society name*, *Locality*, *BHK*, *Possession status*, *Interior budget* (multiple choice: under 10 L / 10–15 L / 15–25 L / 25–40 L / 40 L+), *What do you need?*. Custom disclaimer: *"Papillon Interiors may WhatsApp me (including an automated assistant) and call me about my enquiry."* Webhook: `…/webhooks/meta` (field `leadgen`), page token in `.env`.
+- **meta lead ads** - form type *Higher intent*. Questions: full name, phone, email, plus custom questions *Project / society name*, *Locality*, *BHK*, *Possession status*, *Interior budget* (multiple choice: under 10 L / 10-15 L / 15-25 L / 25-40 L / 40 L+), *What do you need?*. Custom disclaimer: *"Papillon Interiors may WhatsApp me (including an automated assistant) and call me about my enquiry."* Webhook: `…/webhooks/meta` (field `leadgen`), page token in `.env`.
 - **google ads lead form** - webhook `…/webhooks/google`, key = `GOOGLE_LEAD_KEY`.
 - **website** - `website/EnquiryForm.tsx` → in the Papillon site repo put it at `src/components/EnquiryForm.tsx`, render `<EnquiryForm />` on the contact/consultation section, add `VITE_LEADS_API=https://leadsapi.papilloninteriors.in` in that project's Vercel env vars, and add the site URL to `ALLOWED_ORIGINS`.
 - **CSV** (builder handover lists, referrals) - `POST /admin/import` with the admin token. Rows need a `consent` column = yes, otherwise they're stored but never auto-called.
@@ -118,10 +118,10 @@ after pulling new code, re-run `database/schema.sql` once, it only adds new tabl
 
 | Audience | Channel | Targeting |
 |---|---|---|
-| Buyers in projects being handed over | Meta | Pin-radius (1–2 km) around each project in **Rules → Projects in handover**; age 28–55; interests home buying / interior design |
+| Buyers in projects being handed over | Meta | Pin-radius (1-2 km) around each project in **Rules → Projects in handover**; age 28-55; interests home buying / interior design |
 | NRIs who bought in Bengaluru | Meta | UAE, Qatar, Saudi, Oman, Kuwait, Singapore, US, UK, Australia; language English/Kannada/Tamil/Telugu/Malayalam; creatives that say "Video consultation · we manage the site while you're abroad" |
 | People moving to Bengaluru | Meta | Hyderabad, Chennai, Pune, Mumbai, NCR + "recently moved"/"relocating" behaviours; creatives naming Bengaluru localities |
-| High-intent search | Google | "home interiors bangalore", "3bhk interior cost bangalore", "villa interior designers bangalore", "<project name> interiors" — location: people *searching for* Bengaluru, anywhere in the world (Presence or interest) |
+| High-intent search | Google | "home interiors bangalore", "3bhk interior cost bangalore", "villa interior designers bangalore", "<project name> interiors" - location: people *searching for* Bengaluru, anywhere in the world (Presence or interest) |
 
 ad copy should name papillon and say a designer will call. never "get 3 free quotes", that pulls shared, low-intent leads and kills exclusivity.
 

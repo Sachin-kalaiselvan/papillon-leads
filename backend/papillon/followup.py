@@ -1,5 +1,5 @@
 """Starts the WhatsApp conversation for every new enquiry and nudges people who go quiet.
-Messages only go out inside the contact window in Rules (default 10:00–19:30 IST)."""
+Messages only go out inside the contact window in Rules (default 10:00-19:30 IST)."""
 
 from __future__ import annotations
 

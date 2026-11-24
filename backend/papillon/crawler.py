@@ -1,12 +1,12 @@
 """Finds prospects for Papillon. Three feeds, all from public sources that allow it:
 
-  projects  — residential projects under construction around Bengaluru (OpenStreetMap)
-  posts     — people publicly asking for an interior designer (Reddit RSS feeds)
-  partners  — businesses that can refer homeowners: builders, estate agents, property managers,
+  projects - residential projects under construction around Bengaluru (OpenStreetMap)
+  posts    - people publicly asking for an interior designer (Reddit RSS feeds)
+  partners - businesses that can refer homeowners: builders, estate agents, property managers,
               apartment associations (OpenStreetMap, plus Google Places if a key is set),
               searched in rings outward from central Bengaluru
 
-Results go to the `prospects` table and the dashboard's Prospects page — never straight into
+Results go to the `prospects` table and the dashboard's Prospects page - never straight into
 messages. Individuals' phone numbers are not collected.
 """
 
@@ -31,7 +31,7 @@ MAX_RING_KM = 60
 UA = "PapillonLeads/1.0 (+https://leads.papilloninteriors.in)"
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 
-# ── shared ──────────────────────────────────────────────────────
+# shared
 
 async def get_state(key: str) -> dict:
     row = await db.fetchone("select value from crawl_state where key = %s", [key])
@@ -90,7 +90,7 @@ def _phone(t: dict) -> str | None:
     return p.split(";")[0].strip() if p else None
 
 
-# ── feed 1: projects being built ────────────────────────────────
+# feed 1: projects being built
 
 def project_query(radius_km: int = 45) -> str:
     lat, lon = CENTER
@@ -134,7 +134,7 @@ async def crawl_projects() -> int:
     return new
 
 
-# ── feed 2: people asking for an interior designer ──────────────
+# feed 2: people asking for an interior designer
 
 SUBREDDIT_QUERIES = [
     ("bangalore", "interior designer"), ("bangalore", "interiors"), ("bangalore", "modular kitchen"),
@@ -201,7 +201,7 @@ async def crawl_posts() -> int:
     return new
 
 
-# ── feed 3: referral partners, ring by ring ─────────────────────
+# feed 3: referral partners, ring by ring
 
 PARTNER_NAME = r"[Bb]uilders|[Dd]evelopers|[Rr]ealty|[Rr]eal [Ee]state|[Pp]roperties|[Cc]onstructions|[Ee]states|[Hh]omes|[Ii]nfra|[Pp]roperty [Mm]anagement|[Ff]acility|[Oo]wners.? [Aa]ssociation|[Aa]partment [Oo]wners|[Rr]esidents.? [Ww]elfare|RWA"
 
@@ -314,7 +314,7 @@ async def crawl_partners_next_ring() -> int:
     return new
 
 
-# ── schedule ────────────────────────────────────────────────────
+# schedule
 
 SCHEDULE = {"projects": (crawl_projects, timedelta(hours=24)),
             "posts": (crawl_posts, timedelta(hours=3)),

@@ -141,7 +141,7 @@ def render_weekly(w: dict) -> tuple[str, str, str]:
         _inr(c["cpql"]), c["consultations"], c["site_visits"], c["quotations"], c["won"]])
     rows = "".join(f"<tr>{tr(c)}</tr>" for c in w["campaigns"]) + f"<tr style='font-weight:bold;background:#f6f1ea'>{tr({**t, 'name': 'Total'})}</tr>"
     body = f"""<div style="font-family:Arial;max-width:900px;margin:auto;color:#1f1a24">
-<h2 style="font-family:Georgia">Weekly campaign report · {w['week_start']} – {w['week_end']}</h2>
+<h2 style="font-family:Georgia">Weekly campaign report · {w['week_start']} - {w['week_end']}</h2>
 <p>Qualified rate <b>{t['qualified_rate']}%</b> · Cost per qualified lead <b>{_inr(t['cpql'])}</b> · Won value {_inr(t['won_value'])}</p>
 <table cellpadding=6 style="border-collapse:collapse;font-size:12px" border=1 bordercolor="#e5dccf">
 <tr style="background:#1f1a24;color:#f6f1ea">{''.join(f'<th>{h}</th>' for h in head)}</tr>{rows}</table>
@@ -168,7 +168,7 @@ async def run_and_send(kind: str, start: date) -> dict:
 
 
 async def run_forever() -> None:
-    """Daily at 20:00 IST; weekly every Monday 09:00 IST for the previous Mon–Sun."""
+    """Daily at 20:00 IST; weekly every Monday 09:00 IST for the previous Mon-Sun."""
     while True:
         try:
             now = datetime.now(IST)

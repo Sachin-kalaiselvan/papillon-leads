@@ -37,7 +37,7 @@ export interface DataSource {
 const API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "");
 const TOKEN_KEY = "papillon-token";
 
-// ── Live: your own server (backend/papillon/api.py) ─────────────
+// live: your own server (backend/papillon/api.py)
 function live(base: string): DataSource {
   const token = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
   const call = async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -83,7 +83,7 @@ function live(base: string): DataSource {
   };
 }
 
-// ── Demo: sample data kept in this browser ─────────────────────
+// demo: sample data kept in this browser
 const DEMO_KEY = "papillon-demo-v1";
 function demo(): DataSource {
   const read = (): Snapshot & { messagesBy: Record<string, Message[]>; org: Org; signedIn: boolean; prospects?: { prospects: Prospect[]; state: CrawlState } } => {

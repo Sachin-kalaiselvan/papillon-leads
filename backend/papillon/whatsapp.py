@@ -1,4 +1,4 @@
-"""WhatsApp qualification — the assistant asks Papillon's questions in a chat and scores the answers."""
+"""WhatsApp qualification - the assistant asks Papillon's questions in a chat and scores the answers."""
 
 from __future__ import annotations
 

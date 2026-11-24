@@ -29,7 +29,7 @@ class Config:
     brand_agent_name: str = field(default_factory=lambda: _env("BRAND_AGENT_NAME", "Meera"))
     brand_studio_address: str = field(default_factory=lambda: _env("BRAND_STUDIO_ADDRESS", "our Bengaluru studio"))
 
-    # Language model for the WhatsApp assistant — any OpenAI-compatible API. Default: Groq (free tier)
+    # Language model for the WhatsApp assistant - any OpenAI-compatible API. Default: Groq (free tier)
     llm_api_url: str = field(default_factory=lambda: _env("LLM_API_URL", "https://api.groq.com/openai/v1/chat/completions"))
     llm_api_key: str = field(default_factory=lambda: _env("LLM_API_KEY"))
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "llama-3.3-70b-versatile"))
@@ -50,14 +50,14 @@ class Config:
     meta_app_secret: str = field(default_factory=lambda: _env("META_APP_SECRET"))
     graph_version: str = field(default_factory=lambda: _env("META_GRAPH_VERSION", "v21.0"))
 
-    # Crawler (Prospects page). GOOGLE_MAPS_KEY is optional — OpenStreetMap is used either way
+    # Crawler (Prospects page). GOOGLE_MAPS_KEY is optional - OpenStreetMap is used either way
     crawler_enabled: bool = field(default_factory=lambda: _env("CRAWLER_ENABLED", "true") == "true")
     google_maps_key: str = field(default_factory=lambda: _env("GOOGLE_MAPS_KEY"))
 
     # Google Ads lead form webhook
     google_lead_key: str = field(default_factory=lambda: _env("GOOGLE_LEAD_KEY"))
 
-    # Email (any SMTP — Zoho, Google Workspace, Brevo…)
+    # Email (any SMTP - Zoho, Google Workspace, Brevo…)
     smtp_host: str = field(default_factory=lambda: _env("SMTP_HOST"))
     smtp_port: int = field(default_factory=lambda: int(_env("SMTP_PORT", "587")))
     smtp_user: str = field(default_factory=lambda: _env("SMTP_USER"))

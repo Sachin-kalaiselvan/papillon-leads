@@ -1,4 +1,4 @@
-"""Hands a qualified lead to Papillon's team — and only to them (brief point 10)."""
+"""Hands a qualified lead to Papillon's team - and only to them (brief point 10)."""
 
 from __future__ import annotations
 

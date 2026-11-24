@@ -1,4 +1,4 @@
-"""Every enquiry — website, Meta, Google, CSV, manual — goes through ingest()."""
+"""Every enquiry - website, Meta, Google, CSV, manual - goes through ingest()."""
 
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ async def upsert_campaign(source: str, external_id: str | None, name: str | None
     return str(row["id"])
 
 
-# Custom form questions arrive with keys like "what_is_your_interior_budget" — map them by keyword
+# Custom form questions arrive with keys like "what_is_your_interior_budget" - map them by keyword
 _KEY_HINTS = [
     (r"(where|which).*(live|stay|reside)|current_city|your_city|lives", "lives_in"),
     (r"budget", "budget"), (r"possession|handover|hand_over", "possession"),

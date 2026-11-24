@@ -1,13 +1,11 @@
--- Papillon Interiors — lead pipeline schema (plain PostgreSQL, runs on your own VPS)
+-- Papillon Interiors - lead pipeline schema (plain PostgreSQL, runs on your own VPS)
 -- Run: psql "$DATABASE_URL" -f database/schema.sql
 -- Safe to re-run: every object is created with IF NOT EXISTS / OR REPLACE.
 
 create extension if not exists pgcrypto;
 
--- ─────────────────────────────────────────────────────────────
 -- Settings (single row). Everything Papillon's brief makes a rule lives here,
 -- so thresholds can change from the dashboard without a redeploy.
--- ─────────────────────────────────────────────────────────────
 create table if not exists settings (
   id                     int primary key default 1 check (id = 1),
   -- where Papillon executes projects (property location, not where the buyer lives)
@@ -19,7 +17,7 @@ create table if not exists settings (
     'nelamangala','doddaballapura','bidadi','anekal','attibele','chandapura','begur','varthur'],
   accept_outstation      boolean not null default false,   -- projects outside service_areas
   outstation_min_budget  bigint  not null default 2500000,
-  -- minimum indicative budget (₹) per scope — full home is ₹15 lakh per the brief
+  -- minimum indicative budget (₹) per scope - full home is ₹15 lakh per the brief
   min_budget_full_home   bigint  not null default 1500000,
   min_budget_kitchen     bigint  not null default 300000,
   min_budget_wardrobes   bigint  not null default 200000,
@@ -42,9 +40,7 @@ create table if not exists settings (
 );
 insert into settings (id) values (1) on conflict do nothing;
 
--- ─────────────────────────────────────────────────────────────
 -- Campaigns and spend (for weekly cost-per-qualified-lead)
--- ─────────────────────────────────────────────────────────────
 create table if not exists campaigns (
   id           uuid primary key default gen_random_uuid(),
   name         text not null,
@@ -67,7 +63,7 @@ create table if not exists campaign_spend (
   unique (campaign_id, spend_date)
 );
 
--- Projects in or near handover — leads from these get priority (brief point 2)
+-- Projects in or near handover - leads from these get priority (brief point 2)
 create table if not exists projects (
   id              uuid primary key default gen_random_uuid(),
   name            text not null,
@@ -81,9 +77,7 @@ create table if not exists projects (
   unique (name, builder)
 );
 
--- ─────────────────────────────────────────────────────────────
 -- Leads
--- ─────────────────────────────────────────────────────────────
 create sequence if not exists lead_ref_seq start 1001;
 
 create table if not exists leads (
@@ -239,12 +233,10 @@ begin new.updated_at = now(); return new; end $$;
 drop trigger if exists leads_touch on leads;
 create trigger leads_touch before update on leads for each row execute function touch_updated_at();
 
--- ─────────────────────────────────────────────────────────────
 -- Prospects found by the crawler (kept apart from leads)
 --   kind = 'project'  → apartment/villa projects being built or handed over
 --   kind = 'post'     → people publicly asking for an interior designer
 --   kind = 'partner'  → businesses that can refer homeowners (builders, agents, property managers, associations)
--- ─────────────────────────────────────────────────────────────
 create table if not exists prospects (
   id           uuid primary key default gen_random_uuid(),
   kind         text not null check (kind in ('project','post','partner')),

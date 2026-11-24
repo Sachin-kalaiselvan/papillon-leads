@@ -81,7 +81,7 @@ async def update_stage(lead_id: str, stage: str, quote: int | None = None, won: 
               won_value = case when %(stage)s = 'won' then coalesce(%(won)s, quote_value, won_value) else won_value end,
               lost_reason = case when %(stage)s = 'lost' then coalesce(%(lost)s, lost_reason) else lost_reason end,
               notes = case when coalesce(%(note)s, '') <> ''
-                           then concat_ws(E'\\n', notes, to_char(now() at time zone 'Asia/Kolkata', 'DD Mon HH24:MI') || ' — ' || %(note)s)
+                           then concat_ws(E'\\n', notes, to_char(now() at time zone 'Asia/Kolkata', 'DD Mon HH24:MI') || ' - ' || %(note)s)
                            else notes end
             where id = %(id)s and {VISIBLE} returning *""",
         {"stage": stage, "quote": quote, "won": won, "lost": lost_reason, "note": note, "id": lead_id},
@@ -161,7 +161,7 @@ async def remove_project(project_id: str, user: dict = Depends(agency_only)):
     return {"ok": True}
 
 
-# ── Prospects (crawler results) — agency only ───────────────────
+# prospects (crawler results) - agency only
 PROSPECT_STATUSES = ("new", "contacted", "interested", "partner", "added", "not_relevant")
 
 

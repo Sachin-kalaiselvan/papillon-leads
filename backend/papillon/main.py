@@ -49,7 +49,7 @@ async def health():
     return {"ok": True}
 
 
-# ── Website enquiry form ─────────────────────────────────────────
+# website enquiry form
 _hits: dict[str, list[float]] = {}
 
 
@@ -72,7 +72,7 @@ async def intake_web(request: Request):
     return {"ok": True, "ref": lead["ref"], "new": created}
 
 
-# ── Meta (Facebook / Instagram) Lead Ads ─────────────────────────
+# meta (facebook / instagram) lead ads
 @app.get("/webhooks/meta")
 async def meta_verify(request: Request):
     q = request.query_params
@@ -99,7 +99,7 @@ async def meta_webhook(request: Request):
     return {"ok": True}
 
 
-# ── Google Ads lead form extension ───────────────────────────────
+# google ads lead form extension
 @app.post("/webhooks/google")
 async def google_webhook(request: Request):
     body = await request.json()
@@ -114,7 +114,7 @@ async def google_webhook(request: Request):
     return {}
 
 
-# ── WhatsApp ─────────────────────────────────────────────────────
+# whatsapp
 @app.get("/webhooks/whatsapp")
 async def wa_verify(request: Request):
     q = request.query_params
@@ -132,7 +132,7 @@ async def wa_webhook(request: Request):
     return {"ok": True}
 
 
-# ── Admin (you) ──────────────────────────────────────────────────
+# admin (you)
 @app.post("/admin/leads", dependencies=[Depends(admin)])
 async def add_lead(request: Request):
     body = await request.json()
