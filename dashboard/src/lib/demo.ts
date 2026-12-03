@@ -187,8 +187,11 @@ export function demoProspects(): { prospects: Prospect[]; state: CrawlState } {
                  body: null, posted_at: null, notes: null, data: {}, status: "new" as const };
   const projects: Prospect[] = ["Amberwood Residences", "Lakeview Grande", "Silver Oak Enclave", "Banyan Greens", "Orchid Springs",
     "Riverstone Park", "Meridian Towers", "Palm Court Villas"].map((n, i) => ({
-    ...base, id: "pr" + i, kind: "project", name: n, category: i === 7 ? "villas" : "apartments",
-    locality: PROJECTS[i % PROJECTS.length][1], url: "https://www.openstreetmap.org/", score: 50 + Math.round(rnd() * 20),
+    ...base, id: "pr" + i, kind: "project", name: n,
+    category: ["handover soon", "just handed over", "under construction"][i % 3],
+    data: { stage: ["handover soon", "just handed over", "under construction"][i % 3], handover: i % 3 === 2 ? null : new Date(now + (i % 3 ? -1 : 1) * 86400000 * (40 + i * 9)).toISOString().slice(0, 10) },
+    lat: 12.9 + i * 0.012, lon: 77.6 + i * 0.015,
+    locality: PROJECTS[i % PROJECTS.length][1], url: "https://www.openstreetmap.org/", score: [90, 82, 50][i % 3] - i,
     ring_km: 8 + i * 4, found_at: at(i * 7), status: i < 2 ? "added" : "new",
   }));
   const posts: Prospect[] = [

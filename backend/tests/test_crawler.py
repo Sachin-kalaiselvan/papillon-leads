@@ -72,3 +72,53 @@ def test_crawl_cycle(monkeypatch):
         await db.close_pool()
 
     asyncio.get_event_loop_policy().new_event_loop().run_until_complete(go())
+
+
+def test_handover_stages():
+    y = datetime.now(timezone.utc).year
+    soon = crawler.handover_stage({"landuse": "construction", "opening_date": f"{y}-{datetime.now(timezone.utc).month:02d}"})
+    assert soon[0] in ("handover soon", "just handed over") and soon[2] >= 88
+    assert crawler.handover_stage({"landuse": "construction"})[0] == "under construction"
+    assert crawler.handover_stage({"building": "apartments", "start_date": str(y)})[0] == "just handed over"
+    assert crawler.handover_stage({"building": "apartments", "start_date": "2009"})[0] == "finished"
+    q = crawler.project_query()
+    assert "start_date" in q and "out center tags meta" in q
+
+
+def test_maps_csv():
+    csv_text = ("title,phone,website,complete_address,latitude,longitude,category,review_count,cid\n"
+                "Northstar Builders,+91 98450 11111,https://n.in,\"12, 4th Main, HSR Layout, Bengaluru, Karnataka 560102\",12.91,77.64,Builder,40,abc\n"
+                ",,,,,,,,\n")
+    rows = crawler.parse_maps_csv(csv_text)
+    assert len(rows) == 1 and rows[0]["category"] == "builder / developer" and rows[0]["locality"] == "HSR Layout"
+    assert rows[0]["score"] >= 80 and rows[0]["source"] == "gmaps"
+
+
+@pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
+def test_handover_ads_and_referrals(monkeypatch):
+    y = datetime.now(timezone.utc).year
+    done = [{"type": "way", "id": 7, "center": {"lat": 12.93, "lon": 77.68}, "timestamp": NOW,
+             "tags": {"building": "apartments", "name": "Banyan Greens", "start_date": str(y), "addr:suburb": "Bellandur"}}]
+
+    async def fake_overpass(q):
+        return done
+
+    class Req:
+        def __init__(self, b): self.b = b
+        async def json(self): return self.b
+
+    async def go():
+        await db.open_pool(URL)
+        await db.execute("truncate prospects, crawl_state, projects, leads cascade")
+        monkeypatch.setattr(crawler, "overpass", fake_overpass)
+        assert await crawler.crawl_projects() == 1
+        areas = await crawler.ad_areas()
+        assert areas and areas[0]["name"] == "Banyan Greens" and areas[0]["stage"] == "just handed over"
+        r = await crawler.import_maps_csv("title,phone,latitude,longitude\nNorthstar Builders,+91 98450 11111,12.91,77.64\n")
+        assert r == {"rows": 1, "new": 1}
+        p = await db.fetchone("select id from prospects where source = 'gmaps'")
+        out = await api.prospect_to_lead(str(p["id"]), Req({"name": "Asha", "phone": "9845022222"}), {"email": "t@x"})
+        assert out["created"] and out["lead"]["source"] == "referral" and out["lead"]["form_answers"]["referred_by"] == "Northstar Builders"
+        assert (await db.fetchone("select status from prospects where id = %s", [p["id"]]))["status"] == "partner"
+        await db.close_pool()
+    asyncio.run(go())

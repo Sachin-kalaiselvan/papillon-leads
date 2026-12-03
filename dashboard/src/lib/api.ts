@@ -1,5 +1,5 @@
 import { demoProspects, seed } from "./demo";
-import type { Call, Campaign, CrawlState, Lead, LeadEvent, Message, Org, Project, Prospect, ProspectStatus, ReportRow, Settings, Spend, Stage } from "./types";
+import type { AdArea, Call, Campaign, CrawlState, Lead, LeadEvent, Message, Org, Project, Prospect, ProspectStatus, ReportRow, Settings, Spend, Stage } from "./types";
 
 export interface Snapshot {
   leads: Lead[];
@@ -31,6 +31,9 @@ export interface DataSource {
   updateProspect(id: string, u: { status?: ProspectStatus; notes?: string }): Promise<void>;
   prospectToProject(id: string, from: string, to: string): Promise<void>;
   crawlNow(feed: "projects" | "posts" | "partners"): Promise<number>;
+  importMaps(csv: string): Promise<{ rows: number; new: number }>;
+  adAreas(): Promise<AdArea[]>;
+  prospectToLead(id: string, b: { name: string; phone: string; project?: string; note?: string; consent?: boolean }): Promise<void>;
   subscribe(onChange: () => void): () => void;
 }
 
@@ -73,6 +76,9 @@ function live(base: string): DataSource {
     async updateProspect(id, u) { await post(`/api/prospects/${id}`, u); },
     async prospectToProject(id, from, to) { await post(`/api/prospects/${id}/to-projects`, { possession_from: from, possession_to: to }); },
     async crawlNow(feed) { return (await call<{ new: number }>(`/api/crawl/${feed}`, { method: "POST" })).new; },
+    importMaps: (csv) => call(`/api/prospects/import`, { method: "POST", body: JSON.stringify({ csv }) }),
+    adAreas: async () => (await call<{ areas: AdArea[] }>("/api/ad-areas")).areas,
+    async prospectToLead(id, b) { await post(`/api/prospects/${id}/to-lead`, b); },
     subscribe(onChange) {
       // refresh every 20 s and whenever the tab comes back into view
       const t = window.setInterval(() => { if (!document.hidden) onChange(); }, 20000);
@@ -149,6 +155,17 @@ function demo(): DataSource {
       emit();
     },
     async crawlNow() { return 0; },
+    async importMaps() { return { rows: 0, new: 0 }; },
+    async adAreas() {
+      if (!db.prospects) db.prospects = demoProspects();
+      return db.prospects.prospects.filter((p: Prospect) => p.kind === "project" && ["handover soon", "just handed over"].includes(p.data?.stage) && p.lat)
+        .map((p: Prospect) => ({ name: p.name ?? "", locality: p.locality, lat: p.lat!, lon: p.lon!, stage: p.data.stage, handover: p.data.handover ?? null, score: p.score, radius_km: 2 }));
+    },
+    async prospectToLead(pid) {
+      const p = db.prospects?.prospects.find((x: Prospect) => x.id === pid);
+      if (p) p.status = p.kind === "partner" ? "partner" : "added";
+      emit();
+    },
     subscribe(f) { listeners.add(f); return () => { listeners.delete(f); }; },
   };
 }

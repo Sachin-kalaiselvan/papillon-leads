@@ -437,3 +437,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--brass); box-shad
 .ps-partner, .ps-added { color: var(--sage); } .ps-interested { color: var(--brass); } .ps-contacted { color: var(--cold); }
 @media (max-width: 1100px) { .pros-grid.with-radar { grid-template-columns: 1fr; } .pros-grid aside { position: static; } }
 @media (max-width: 760px) { .pros { grid-template-columns: 44px 1fr; } .pros-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } }
+
+/* handover stages, ad panel, referral */
+.src.stage-handover-soon { background: #E7F3EA; color: #1F6B3A; }
+.src.stage-just-handed-over { background: #FBF1DC; color: #8A5A12; }
+.ad-panel h3 { margin-bottom: 6px; }
+.ad-list { list-style: none; padding: 0; margin: 10px 0 12px; display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow: auto; }
+.ad-list li { display: flex; flex-direction: column; border-left: 3px solid var(--line); padding-left: 10px; }
+.ad-list li span { font-size: 12px; color: var(--muted); }
+.ad-panel .btn { width: 100%; justify-content: center; margin-bottom: 8px; }
+.file-btn { cursor: pointer; }
+label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+label.check { text-transform: none; border: 0; background: none; padding: 0; font-weight: 500; }
+.dialog .form-grid > label { min-width: 0; }
+.dialog .form-grid input { min-width: 0; width: 100%; }

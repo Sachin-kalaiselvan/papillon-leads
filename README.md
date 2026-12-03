@@ -112,6 +112,12 @@ three feeds on the dashboard's **prospects** page (my login only), never auto-me
 - **people asking** - public reddit posts asking for interior designers in bengaluru, every 3 hours. reply on the post.
 - **referral partners** - builders, estate agents, property managers, apartment associations, searched in 5 km rings out to 60 km from central bengaluru (one ring every 2 hours, then a fresh pass). add `GOOGLE_MAPS_KEY` to also hit google maps (more phone numbers).
 
+- **handover timing** - every project gets a stage: handover soon, just handed over, under construction. those first two are where owners are picking a designer, so they sort to the top and show up in **where to point the ads**: copy the map pins into a click-to-whatsapp ad (2 km around each).
+- **posts get a second check** - if `LLM_API_KEY` is set, each new reddit post is read by the same model the whatsapp assistant uses and dropped if the writer isn't actually a bengaluru homeowner needing interiors soon.
+- **google maps lists** - run [gosom/google-maps-scraper](https://github.com/gosom/google-maps-scraper) for "builders and developers bengaluru" etc and drop the csv on **import google maps list**. way more phone numbers than openstreetmap. (scraping google maps is against their terms, your call.)
+- **partners into leads** - "whatsapp referral offer" opens a ready message offering a referral fee. when a partner sends a homeowner, or someone from a post shares their number, hit **they sent someone / got their number** and it becomes a real lead in Leads and Overview.
+- overpass has three servers now (main, private.coffee, kumi) so one being down doesn't kill the crawl.
+
 after pulling new code, re-run `database/schema.sql` once, it only adds new tables.
 
 ## where the right homeowners are (beyond karnataka)

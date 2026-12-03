@@ -174,6 +174,16 @@ async def prospects(user: dict = Depends(agency_only)):
     return jsonable_encoder({"prospects": rows, "state": state})
 
 
+@router.post("/prospects/import")
+async def import_prospects(request: Request, user: dict = Depends(agency_only)):
+    from . import crawler
+    b = await request.json()
+    text = b.get("csv") or ""
+    if len(text) > 8_000_000:
+        raise HTTPException(413, "file too big")
+    return await crawler.import_maps_csv(text)
+
+
 @router.post("/prospects/{pid}")
 async def update_prospect(pid: str, request: Request, user: dict = Depends(agency_only)):
     b = await request.json()
@@ -198,6 +208,37 @@ async def prospect_to_projects(pid: str, request: Request, user: dict = Depends(
          b.get("possession_from") or None, b.get("possession_to") or None])
     await db.execute("update prospects set status = 'added', updated_at = now() where id = %s", [pid])
     return {"ok": True}
+
+
+@router.post("/prospects/{pid}/to-lead")
+async def prospect_to_lead(pid: str, request: Request, user: dict = Depends(agency_only)):
+    """a partner sent a homeowner, or someone from a post shared their number: make it a real lead"""
+    from .intake import ingest
+    b = await request.json()
+    p = await db.fetchone("select * from prospects where id = %s", [pid])
+    if not p:
+        raise HTTPException(404)
+    try:
+        lead, created = await ingest({
+            "name": b.get("name"), "phone": b.get("phone"), "email": b.get("email"),
+            "source": "referral" if p["kind"] == "partner" else "other",
+            "consent_call": bool(b.get("consent")),
+            "form_answers": {k: v for k, v in {"referred_by": p["name"] if p["kind"] == "partner" else None,
+                                               "found_via": p["url"] if p["kind"] == "post" else None,
+                                               "project_name": b.get("project"), "note": b.get("note")}.items() if v},
+        }, actor=user.get("email") or "agency")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    await db.execute("""update prospects set status = case when kind = 'partner' then 'partner' else 'added' end,
+                        notes = concat_ws(E'\\n', notes, %s::text), updated_at = now() where id = %s""",
+                     [f"lead: {lead.get('name') or lead['phone']}", pid])
+    return jsonable_encoder({"lead": lead, "created": created})
+
+
+@router.get("/ad-areas")
+async def ad_areas(user: dict = Depends(agency_only)):
+    from . import crawler
+    return jsonable_encoder({"areas": await crawler.ad_areas()})
 
 
 @router.post("/crawl/{feed}")

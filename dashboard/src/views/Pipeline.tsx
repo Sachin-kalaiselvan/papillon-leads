@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -111,7 +112,7 @@ export default function Pipeline() {
           })}
         </div>
       </LayoutGroup>
-      <AnimatePresence>{pending && <StageDialog {...pending} onClose={() => setPending(null)} />}</AnimatePresence>
+      {createPortal(<AnimatePresence>{pending && <StageDialog {...pending} onClose={() => setPending(null)} />}</AnimatePresence>, document.body)}
     </Page>
   );
 }

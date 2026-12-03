@@ -29,7 +29,9 @@ CENTER = (12.9716, 77.5946)          # central Bengaluru
 RING_STEP_KM = 5
 MAX_RING_KM = 60
 UA = "PapillonLeads/1.0 (+https://leads.papilloninteriors.in)"
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+# if the main server is busy the next one answers. private.coffee is free and allows commercial use
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter"]
 
 # shared
 
@@ -53,7 +55,8 @@ async def save(p: dict) -> bool:
                    %(lon)s, %(phone)s, %(website)s, %(email)s, %(url)s, %(body)s, %(posted_at)s, %(score)s, %(ring_km)s, %(data)s)
            on conflict (source, external_id) do update set
              name = excluded.name, category = excluded.category, phone = coalesce(excluded.phone, prospects.phone),
-             website = coalesce(excluded.website, prospects.website), score = excluded.score, updated_at = now()
+             website = coalesce(excluded.website, prospects.website), score = excluded.score,
+             data = prospects.data || excluded.data, updated_at = now()
            returning (xmax = 0) as inserted""",
         {k: p.get(k) for k in ("kind", "source", "external_id", "name", "category", "locality", "city", "lat", "lon",
                                "phone", "website", "email", "url", "body", "posted_at", "score", "ring_km")}
@@ -95,14 +98,54 @@ def _phone(t: dict) -> str | None:
 def project_query(radius_km: int = 45) -> str:
     lat, lon = CENTER
     r = radius_km * 1000
+    y = datetime.now(timezone.utc).year
+    recent = f"^({y - 1}|{y}|{y + 1})"
+    # under construction, plus named apartment blocks finished last year or this year: those owners are doing interiors now
     return f"""[out:json][timeout:110];
 (
   nwr["landuse"="construction"]["construction"~"residential|apartments|house"](around:{r},{lat},{lon});
   nwr["building"="construction"]["name"](around:{r},{lat},{lon});
   nwr["building"="construction"]["construction"~"apartments|residential"](around:{r},{lat},{lon});
   nwr["construction"="apartments"](around:{r},{lat},{lon});
+  nwr["building"="apartments"]["name"]["start_date"~"{recent}"](around:{r},{lat},{lon});
+  nwr["landuse"="residential"]["name"]["start_date"~"{recent}"](around:{r},{lat},{lon});
+  nwr["building"="apartments"]["name"]["opening_date"](around:{r},{lat},{lon});
 );
-out center tags;"""
+out center tags meta;"""
+
+
+def _when(v: str | None):
+    """'2026', '2026-03', '2026-03-15', 'mid 2026' -> a date, or None"""
+    m = re.search(r"(20\d\d)(?:-(\d\d))?(?:-(\d\d))?", v or "")
+    if not m:
+        return None
+    try:
+        return datetime(int(m.group(1)), int(m.group(2) or 6), int(m.group(3) or 15), tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def handover_stage(t: dict, edited: str | None = None) -> tuple[str, str | None, int]:
+    """(stage, date, score). handover soon and just handed over are the ones worth ads and partner calls"""
+    now = datetime.now(timezone.utc)
+    building = t.get("landuse") == "construction" or t.get("building") == "construction" or "construction" in t and t.get("building") != "apartments"
+    done = _when(t.get("opening_date") or t.get("completion_date") or t.get("end_date"))
+    started = _when(t.get("start_date"))
+    if building:
+        if done and done - now <= timedelta(days=270):
+            return ("handover soon" if done >= now - timedelta(days=60) else "just handed over"), done.date().isoformat(), 90
+        if done:
+            return "under construction", done.date().isoformat(), 55
+        # nobody has touched it on the map for over two years: the site has likely moved on
+        e = _when(edited)
+        if e and now - e > timedelta(days=730):
+            return "under construction", None, 40
+        return "under construction", None, 50
+    if done and abs((done - now).days) <= 270:
+        return ("handover soon" if done >= now else "just handed over"), done.date().isoformat(), 88
+    if started and now - started <= timedelta(days=550):
+        return "just handed over", started.date().isoformat(), 80
+    return "finished", (started or done).date().isoformat() if (started or done) else None, 35
 
 
 def parse_projects(elements: list[dict]) -> list[dict]:
@@ -114,15 +157,19 @@ def parse_projects(elements: list[dict]) -> list[dict]:
             continue
         lat = e.get("lat") or e.get("center", {}).get("lat")
         lon = e.get("lon") or e.get("center", {}).get("lon")
+        stage, when, sc = handover_stage(t, e.get("timestamp"))
+        if stage == "finished":
+            continue
         out.append({
             "kind": "project", "source": "osm", "external_id": f"{e['type']}/{e['id']}", "name": name,
-            "category": t.get("construction") or t.get("building") or "residential",
+            "category": stage,
             "locality": _tags_locality(t), "city": t.get("addr:city") or "Bengaluru", "lat": lat, "lon": lon,
             "website": t.get("website") or t.get("contact:website"), "phone": _phone(t),
             "url": f"https://www.openstreetmap.org/{e['type']}/{e['id']}",
-            "score": 60 if t.get("building:levels") else 50,
+            "score": min(100, sc + (5 if t.get("building:levels") else 0)),
             "ring_km": int(km_between(CENTER, (lat, lon))) if lat and lon else None,
-            "data": {k: v for k, v in t.items() if k in ("operator", "developer", "building:levels", "start_date", "opening_date")},
+            "data": {**{k: v for k, v in t.items() if k in ("operator", "developer", "building:levels", "start_date", "opening_date")},
+                     "stage": stage, "handover": when},
         })
     return out
 
@@ -140,7 +187,9 @@ SUBREDDIT_QUERIES = [
     ("bangalore", "interior designer"), ("bangalore", "interiors"), ("bangalore", "modular kitchen"),
     ("bangalore", "possession flat"), ("IndianHomeImprovement", "bangalore interior"),
     ("IndianHomeImprovement", "bengaluru interior"), ("indianrealestate", "bangalore interiors"),
-    ("NRI", "bangalore flat interiors"),
+    ("NRI", "bangalore flat interiors"), ("bangalore", "handover"), ("bangalore", "wardrobe"),
+    ("IndianHomeImprovement", "possession bangalore"), ("indianrealestate", "possession bengaluru"),
+    ("personalfinanceindia", "interiors bangalore"), ("NRI", "possession bengaluru"),
 ]
 INTEREST = re.compile(r"interior|designer|modular kitchen|wardrobe|false ceiling|woodwork|carpenter|furnish", re.I)
 INTENT = [(r"looking for|recommend|suggest|any (good|reliable)|need (an? )?(interior|designer)", 25),
@@ -182,6 +231,27 @@ def parse_reddit_rss(xml_text: str, subreddit: str) -> list[dict]:
     return out
 
 
+async def llm_check(p: dict) -> dict | None:
+    """second opinion from the same model the WhatsApp assistant uses. skipped when there's no key"""
+    if not cfg.llm_api_key:
+        return None
+    ask = ("Papillon Interiors does complete home interiors in Bengaluru, usually budgets of 15 lakh and up.\n\n"
+           f"Post: {p['name']}\n{(p.get('body') or '')[:1500]}\n\n"
+           "Is the writer a homeowner (or about to be) in or around Bengaluru who will need interior work in the next "
+           'six months? Reply as JSON only: {"fit": true|false, "why": "one short line"}')
+    try:
+        async with httpx.AsyncClient(timeout=30) as http:
+            r = await http.post(cfg.llm_api_url, headers={"Authorization": f"Bearer {cfg.llm_api_key}"},
+                                json={"model": cfg.llm_model, "temperature": 0, "response_format": {"type": "json_object"},
+                                      "messages": [{"role": "user", "content": ask}]})
+            r.raise_for_status()
+            import json
+            return json.loads(r.json()["choices"][0]["message"]["content"])
+    except Exception as e:  # noqa: BLE001
+        logger.warning("llm check failed: {}", e)
+        return None
+
+
 async def crawl_posts() -> int:
     new = found = 0
     errors = []
@@ -193,7 +263,16 @@ async def crawl_posts() -> int:
                 r.raise_for_status()
                 items = parse_reddit_rss(r.text, sub)
                 found += len(items)
-                new += sum([await save(p) for p in items])
+                for p in items:
+                    if await db.fetchone("select 1 from prospects where source = 'reddit' and external_id = %s", [p["external_id"]]):
+                        continue
+                    v = await llm_check(p)
+                    if v is not None:
+                        if not v.get("fit"):
+                            continue
+                        p["score"] = min(100, p["score"] + 20)
+                        p["data"] = {**(p.get("data") or {}), "why": str(v.get("why", ""))[:200]}
+                    new += await save(p)
             except Exception as e:  # noqa: BLE001
                 errors.append(f"r/{sub} '{q}': {str(e)[:120]}")
             await asyncio.sleep(4)   # be polite
@@ -312,6 +391,73 @@ async def crawl_partners_next_ring() -> int:
     await set_state("partners", {"next_ring_km": nxt, "max_ring_km": MAX_RING_KM, "cycle": cycle, "rings": rings[-40:],
                                  "last_run": datetime.now(timezone.utc).isoformat()})
     return new
+
+
+# google maps scraper csv (gosom/google-maps-scraper). far richer partner data than the map
+
+ALIASES = {"name": ["title", "name"], "phone": ["phone", "phone_number"], "website": ["website", "web_site"],
+           "address": ["complete_address", "address", "full_address"], "lat": ["latitude", "lat"], "lon": ["longitude", "lng", "lon"],
+           "category": ["category", "categories", "main_category"], "email": ["emails", "email"],
+           "id": ["cid", "data_id", "place_id", "link"], "rating": ["review_rating", "rating"], "reviews": ["review_count", "reviews_count"]}
+
+
+def _locality(bits: list[str]) -> str | None:
+    """the part just before the city in a google address"""
+    i = next((i for i, b in enumerate(bits) if re.search(r"(?i)bengaluru|bangalore", b)), None)
+    if i:
+        return bits[i - 1]
+    return bits[-3] if len(bits) >= 3 else None
+
+
+def parse_maps_csv(text: str) -> list[dict]:
+    import csv
+    import io
+    out = []
+    for row in csv.DictReader(io.StringIO(text)):
+        low = {k.lower().strip(): (v or "").strip() for k, v in row.items() if k}
+        g = lambda key: next((low[a] for a in ALIASES[key] if low.get(a)), "")
+        name = g("name")
+        if not name:
+            continue
+        try:
+            lat, lon = float(g("lat")), float(g("lon"))
+        except ValueError:
+            lat = lon = None
+        cat = partner_category({"name": name})
+        if cat == "real estate business" and g("category"):
+            cat = g("category").split(",")[0][:60]
+        try:
+            reviews = int(float(g("reviews") or 0))
+        except ValueError:
+            reviews = 0
+        addr = g("address")
+        bits = [b.strip() for b in addr.split(",") if b.strip()]
+        phone = g("phone") or None
+        out.append({
+            "kind": "partner", "source": "gmaps", "external_id": g("id") or f"{name}|{lat}|{lon}", "name": name, "category": cat,
+            "locality": _locality(bits), "city": "Bengaluru", "lat": lat, "lon": lon, "phone": phone,
+            "website": g("website") or None, "email": (g("email").split(",")[0].strip() or None), "url": low.get("link") or None,
+            "score": 45 + (25 if phone else 0) + (10 if g("website") else 0) + min(20, reviews // 5),
+            "ring_km": int(km_between(CENTER, (lat, lon))) if lat and lon else None,
+            "data": {"address": addr, "rating": g("rating"), "reviews": reviews},
+        })
+    return out
+
+
+async def import_maps_csv(text: str) -> dict:
+    items = parse_maps_csv(text)
+    new = sum([await save(p) for p in items])
+    return {"rows": len(items), "new": new}
+
+
+async def ad_areas() -> list[dict]:
+    """projects at handover: the circles a click-to-whatsapp ad should target"""
+    rows = await db.fetchall(
+        """select name, locality, lat, lon, data->>'stage' as stage, data->>'handover' as handover, score from prospects
+           where kind = 'project' and status <> 'not_relevant' and lat is not null
+             and data->>'stage' in ('handover soon', 'just handed over')
+           order by score desc, name limit 60""")
+    return [dict(r) | {"radius_km": 2} for r in rows]
 
 
 # schedule

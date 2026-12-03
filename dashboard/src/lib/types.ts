@@ -186,6 +186,17 @@ export interface Prospect {
   found_at: string;
 }
 
+export interface AdArea {
+  name: string;
+  locality: string | null;
+  lat: number;
+  lon: number;
+  stage: string;
+  handover: string | null;
+  score: number;
+  radius_km: number;
+}
+
 export interface CrawlState {
   projects?: { last_run?: string; found?: number; new?: number; last_error?: string };
   posts?: { last_run?: string; found?: number; new?: number; errors?: string[]; last_error?: string };
