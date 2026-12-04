@@ -11,10 +11,10 @@ from datetime import date, datetime, timezone
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from loguru import logger
 
-from . import api, crawler, db, followup, reports, sources, whatsapp
+from . import api, booking, crawler, db, followup, reports, sources, whatsapp
 from .config import cfg
 from .intake import ingest
 
@@ -70,6 +70,30 @@ async def intake_web(request: Request):
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     return {"ok": True, "ref": lead["ref"], "new": created}
+
+
+# consultation booking link that qualified leads get on whatsapp
+@app.get("/book/{ref}", response_class=HTMLResponse)
+async def book_page(ref: str, t: str = ""):
+    lead = await db.fetchone("select * from leads where ref = %s", [ref])
+    if not lead or not booking.ok_token(ref, t):
+        raise HTTPException(404, "not found")
+    if lead["stage"] not in booking.OPEN_STAGES:
+        return HTMLResponse(booking._page("Consultation", "<p>Your consultation is already sorted. We'll be in touch on WhatsApp.</p>"))
+    s = await db.get_settings()
+    return booking.booking_page(lead, await booking.open_slots(s, exclude_lead=lead["id"]), t)
+
+
+@app.post("/book/{ref}")
+async def book_slot(ref: str, request: Request, t: str = ""):
+    lead = await db.fetchone("select * from leads where ref = %s", [ref])
+    if not lead or not booking.ok_token(ref, t) or lead["stage"] not in booking.OPEN_STAGES:
+        raise HTTPException(404, "not found")
+    body = await request.json()
+    lead = await booking.book(lead, body.get("at"), body.get("mode"), await db.get_settings())
+    if not lead:
+        raise HTTPException(409, "slot taken")
+    return {"ok": True, "html": booking.done_html(lead)}
 
 
 # meta (facebook / instagram) lead ads

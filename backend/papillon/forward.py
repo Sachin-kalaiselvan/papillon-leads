@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 from datetime import datetime, timezone
 
-from . import db, notify
+from . import booking, db, notify
 from .config import IST, cfg
 
 LABEL = {
@@ -84,4 +84,10 @@ async def forward_lead(lead: dict, s: dict) -> dict:
         "to_whatsapp": s.get("forward_whatsapp") or [], "to_email": s.get("forward_emails") or [],
         "temperature": lead.get("temperature"), "exclusive_to": cfg.brand_name,
     })
+    # no time agreed in the chat yet: let them pick one themselves instead of waiting for a callback
+    if not lead.get("consult_slot"):
+        first = (lead.get("name") or "").split(" ")[0]
+        await notify.wa_text(lead["phone"], f"Thanks{' ' + first if first else ''}! Our designer would love to see your home. "
+                                            f"Pick a time that works for you here: {booking.link(lead)}", lead["id"])
+        await db.log_event(lead["id"], "booking_link_sent", {})
     return lead

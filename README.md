@@ -17,13 +17,16 @@ papillon-leads/
 │   │   ├── qualifier.py         the script, what gets saved, what happens after a conversation
 │   │   ├── scoring.py           Papillon's rules → Hot / Warm / Cold / not a fit
 │   │   ├── forward.py           sends qualified leads to Papillon only
+│   │   ├── booking.py           self-serve consultation booking link (/book/<ref>)
 │   │   ├── reports.py           daily 8 pm + Monday 9 am reports
 │   │   ├── sources.py, parsing.py, notify.py, db.py, config.py
 │   ├── tests/                   rules + full end-to-end journey
 │   ├── deploy/                  systemd service + nginx config
 │   ├── requirements.txt, .env.example
 ├── dashboard/                   React app for you and Papillon (Vercel)
-└── website/EnquiryForm.tsx      form for Papillon's own site
+└── website/
+    ├── EnquiryForm.tsx          form for Papillon's own site
+    └── CostEstimator.tsx        4-tap price estimator, leads land with home/scope/budget filled
 ```
 
 ## brief → where it lives

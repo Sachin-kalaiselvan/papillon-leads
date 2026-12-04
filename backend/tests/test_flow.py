@@ -157,7 +157,7 @@ def test_whatsapp_conversation(monkeypatch):
             {"from": "919845177777", "id": "w1", "type": "text", "text": {"body": "Hi, 3BHK in Whitefield"}}]}}]}]})
         done = await db.get_lead(lead["id"])
         assert done["status"] == "qualified" and done["temperature"] == "hot" and done["stage"] == "forwarded"
-        assert replies and "design team" in replies[-1]
+        assert replies and any("design team" in r for r in replies)
         await db.close_pool()
 
     run(go())
